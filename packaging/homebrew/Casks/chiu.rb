@@ -8,7 +8,7 @@ cask "chiu" do
   homepage "https://github.com/Ma1kovich/chiu"
 
   auto_updates true
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Chiù.app"
 

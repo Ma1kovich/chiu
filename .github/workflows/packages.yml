@@ -17,14 +17,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Validate and exercise both unattended modes
+      - name: Validate manifest and inspect installer
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $dir = 'packaging/winget/manifests/m/Ma1kovich/Chiu/0.1.2'
           winget --version
           winget validate --manifest $dir
+          $manifest = Get-Content "$dir/Ma1kovich.Chiu.installer.yaml" -Raw
+          $url = [regex]::Match($manifest, 'InstallerUrl: (\S+)').Groups[1].Value
+          $hash = [regex]::Match($manifest, 'InstallerSha256: (\S+)').Groups[1].Value
+          Invoke-WebRequest $url -OutFile setup.exe
+          if ((Get-FileHash setup.exe).Hash -ne $hash) { throw 'Checksum mismatch' }
+          Get-AuthenticodeSignature setup.exe | Select-Object Status, StatusMessage
           winget settings --enable LocalManifestFiles
+      - name: Exercise both unattended modes
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = 'packaging/winget/manifests/m/Ma1kovich/Chiu/0.1.2'
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Chiù'
           foreach ($silent in @($false, $true)) {
             $options = @('--manifest', $dir, '--accept-source-agreements', '--disable-interactivity')
@@ -35,7 +46,7 @@ jobs:
             if ($entry.DisplayVersion -ne '0.1.2' -or $entry.Publisher -ne 'github') {
               throw 'Unexpected package registration'
             }
-            winget uninstall --name Chiù --exact --silent --disable-interactivity
+            winget uninstall --name Chiù --exact --silent --disable-interactivity --accept-source-agreements
             Start-Sleep 3
             if (Test-Path $key) { throw 'Registration remains' }
           }
