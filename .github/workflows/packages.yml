@@ -1,0 +1,65 @@
+name: Package smoke tests
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - packaging/**
+      - .github/workflows/packages.yml
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate and exercise both unattended modes
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = 'packaging/winget/manifests/m/Ma1kovich/Chiu/0.1.2'
+          winget --version
+          winget validate --manifest $dir
+          winget settings --enable LocalManifestFiles
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Chiù'
+          foreach ($silent in @($false, $true)) {
+            $options = @('--manifest', $dir, '--accept-source-agreements', '--disable-interactivity')
+            if ($silent) { $options += '--silent' }
+            winget install @options
+            $entry = Get-ItemProperty $key
+            $entry | Select-Object DisplayName, Publisher, DisplayVersion, UninstallString
+            if ($entry.DisplayVersion -ne '0.1.2' -or $entry.Publisher -ne 'github') {
+              throw 'Unexpected package registration'
+            }
+            winget uninstall --name Chiù --exact --silent --disable-interactivity
+            Start-Sleep 3
+            if (Test-Path $key) { throw 'Registration remains' }
+          }
+
+  homebrew:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install and remove the quarantined cask
+        run: |
+          brew tap-new local/chiu
+          tap="$(brew --repository local/chiu)"
+          mkdir -p "$tap/Casks"
+          cp packaging/homebrew/Casks/chiu.rb "$tap/Casks/"
+          brew install --cask local/chiu/chiu
+          app=/Applications/Chiù.app
+          xattr -p com.apple.quarantine "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=4 "$app"
+          spctl --assess --type execute --verbose=4 "$app" || test "$?" = 3
+          brew uninstall --cask local/chiu/chiu
+          test ! -e "$app"
+          brew style local/chiu/chiu
+          brew audit --cask local/chiu/chiu
