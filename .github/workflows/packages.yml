@@ -49,6 +49,15 @@ jobs:
             if (!$process.WaitForExit(90000)) {
               Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'chiu|setup|winget|edgeupdate' } |
                 Format-Table Name, MainWindowTitle, Id
+              Add-Type -AssemblyName UIAutomationClient
+              $ui = [System.Windows.Automation.AutomationElement]
+              foreach ($w in Get-Process winget | Where-Object MainWindowHandle) {
+                $dialog = $ui::FromHandle($w.MainWindowHandle)
+                $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+                  ForEach-Object { $_.Current.Name }
+              }
+              Get-ChildItem "$env:LOCALAPPDATA/Packages/Microsoft.DesktopAppInstaller_*/LocalState/DiagOutputDir/WinGet-*.log" |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content -Tail 12
               Get-ItemProperty $key -ErrorAction SilentlyContinue
               throw 'Installation stalled'
             }
