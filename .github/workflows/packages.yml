@@ -36,11 +36,23 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $dir = 'packaging/winget/manifests/m/Ma1kovich/Chiu/0.1.2'
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application"
+          if (!(Test-Path $runtime)) {
+            winget install --id Microsoft.EdgeWebView2Runtime --exact --source winget --silent --accept-source-agreements --accept-package-agreements
+          }
+          Get-ChildItem $runtime -Name
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Chiù'
           foreach ($silent in @($false, $true)) {
             $options = @('--manifest', $dir, '--accept-source-agreements', '--disable-interactivity')
             if ($silent) { $options += '--silent' }
-            winget install @options --verbose-logs
+            $process = Start-Process winget -ArgumentList (@('install') + $options) -NoNewWindow -PassThru
+            if (!$process.WaitForExit(90000)) {
+              Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'chiu|setup|winget|edgeupdate' } |
+                Format-Table Name, MainWindowTitle, Id
+              Get-ItemProperty $key -ErrorAction SilentlyContinue
+              throw 'Installation stalled'
+            }
+            if ($process.ExitCode) { throw "Install failed: $($process.ExitCode)" }
             $entry = Get-ItemProperty $key
             $entry | Select-Object DisplayName, Publisher, DisplayVersion, UninstallString
             if ($entry.DisplayVersion -ne '0.1.2' -or $entry.Publisher -ne 'github') {
