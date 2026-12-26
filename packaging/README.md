@@ -11,7 +11,10 @@ Repeat the checks below if the installer or signing changes.
 
 The NSIS installer and its x64 payload lack Authenticode signatures. The
 detached Tauri updater signature does not establish a Windows publisher.
-Resolve the signed-installer requirement with the project before submission.
+WinGet community policy requires unattended installation and security scans.
+Authenticode is a project goal (CHIU-51), with no blanket NSIS signing
+requirement in the published WinGet policies. Confirm project approval
+before submitting an unsigned build.
 The installer can download the WebView2 bootstrapper if the runtime is missing.
 
 On a clean Windows 11 x64 VM with current WinGet and local manifests enabled,
