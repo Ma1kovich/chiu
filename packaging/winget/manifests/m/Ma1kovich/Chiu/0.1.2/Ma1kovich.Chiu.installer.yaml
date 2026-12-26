@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: Ma1kovich.Chiu
+PackageVersion: 0.1.2
+MinimumOSVersion: 10.0.22000.0
+InstallerType: nullsoft
+Scope: user
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /P
+AppsAndFeaturesEntries:
+- DisplayName: Chiù
+  Publisher: github
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/Ma1kovich/chiu/releases/download/v0.1.2/chiu-setup.exe
+  InstallerSha256: 2A334AAACB656B3F22A40F5F798AD0FA46D13CFE34B7DD493AF6D93A8BABAE1C
+ManifestType: installer
+ManifestVersion: 1.28.0
