@@ -30,8 +30,8 @@ winget list --name Chiù
 winget uninstall --name Chiù --exact --silent
 ```
 
-Confirm the default /P and, on a fresh snapshot, an install with --silent
-(/S) both finish without prompts. Check the tray app launches, quit it before
+Confirm the default install and, on a fresh snapshot, an install with --silent
+both finish without prompts. Both use `/S` because `/P` stalled on Windows Server 2025. Check the tray app launches, quit it before
 uninstalling and verify removal. Confirm per-user registration, version and
 the inferred publisher `github` against the registry before copying the
 `winget/manifests` tree to [winget-pkgs](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md).
@@ -47,6 +47,7 @@ brew tap-new local/chiu
 mkdir -p "$(brew --repository local/chiu)/Casks"
 cp packaging/homebrew/Casks/chiu.rb "$(brew --repository local/chiu)/Casks/"
 brew style local/chiu/chiu
+brew trust --cask local/chiu/chiu
 brew audit --cask local/chiu/chiu
 brew install --cask local/chiu/chiu
 codesign --verify --deep --strict --verbose=2 /Applications/Chiù.app

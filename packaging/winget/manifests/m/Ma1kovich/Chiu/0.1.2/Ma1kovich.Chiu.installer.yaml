@@ -7,7 +7,7 @@ InstallerType: nullsoft
 Scope: user
 InstallerSwitches:
   Silent: /S
-  SilentWithProgress: /P
+  SilentWithProgress: /S
 AppsAndFeaturesEntries:
 - DisplayName: Chiù
   Publisher: github
