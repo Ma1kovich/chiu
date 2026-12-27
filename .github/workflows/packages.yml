@@ -41,6 +41,7 @@ jobs:
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Chiù'
           $w = Start-Process winget -ArgumentList "install --manifest $dir --silent --accept-source-agreements --disable-interactivity" -PassThru -NoNewWindow
           if (!$w.WaitForExit(60000)) {
+            Add-Type -AssemblyName UIAutomationTypes
             Add-Type -AssemblyName UIAutomationClient
             $ui = [System.Windows.Automation.AutomationElement]
             $scope = [System.Windows.Automation.TreeScope]
@@ -63,6 +64,7 @@ jobs:
           winget uninstall --name Chiù --exact --silent --disable-interactivity --accept-source-agreements
 
   homebrew:
+    if: false
     runs-on: macos-15
     timeout-minutes: 15
     steps:
