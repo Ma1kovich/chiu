@@ -417,12 +417,14 @@ mod tests {
     #[test]
     fn registration_failure_removes_the_callback_token() {
         let observer = observer();
-        let before = observers().lock().unwrap().len();
+        let api = Arc::new(FakeApi::new(5, ERROR_SUCCESS));
 
-        let result = start_with_api(observer, Arc::new(FakeApi::new(5, ERROR_SUCCESS)));
+        let result = start_with_api(observer, api.clone());
 
         assert!(result.is_err());
-        assert_eq!(observers().lock().unwrap().len(), before);
+        let token = api.registration().context;
+        let registered = observers().lock().unwrap().contains_key(&token);
+        assert!(!registered);
     }
 
     #[test]
