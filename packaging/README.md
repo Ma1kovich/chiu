@@ -17,6 +17,12 @@ requirement in the published WinGet policies. Confirm project approval
 before submitting an unsigned build.
 The installer can download the WebView2 bootstrapper if the runtime is missing.
 
+The Package smoke tests workflow checks the manifest and release hash on PRs.
+Manual dispatch also attempts both installation modes. On Windows Server 2025
+the local manifest stalled at launch with a WinGet dialog for both /P and /S.
+No successful Windows installation has been verified. Require a clean desktop
+test before submission. Do not bypass a security prompt.
+
 On a clean Windows 11 x64 VM with current WinGet and local manifests enabled,
 run from the repository root in PowerShell as a standard user.
 
@@ -31,7 +37,7 @@ winget uninstall --name Chiù --exact --silent
 ```
 
 Confirm the default install and, on a fresh snapshot, an install with --silent
-both finish without prompts. Both use `/S` because `/P` stalled on Windows Server 2025. Check the tray app launches, quit it before
+both finish without prompts. Both use `/S`. Check the tray app launches, quit it before
 uninstalling and verify removal. Confirm per-user registration, version and
 the inferred publisher `github` against the registry before copying the
 `winget/manifests` tree to [winget-pkgs](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md).
