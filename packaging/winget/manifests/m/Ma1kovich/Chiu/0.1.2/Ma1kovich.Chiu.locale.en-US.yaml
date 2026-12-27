@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: Ma1kovich.Chiu
+PackageVersion: 0.1.2
+PackageLocale: en-US
+Publisher: Ma1kovich
+PublisherUrl: https://github.com/Ma1kovich
+PublisherSupportUrl: https://github.com/Ma1kovich/chiu/issues
+PackageName: Chiù
+PackageUrl: https://github.com/Ma1kovich/chiu
+License: MIT
+LicenseUrl: https://github.com/Ma1kovich/chiu/blob/v0.1.2/LICENSE
+ShortDescription: Prevent idle system sleep during downloads or on demand from the Windows system tray.
+ReleaseNotesUrl: https://github.com/Ma1kovich/chiu/releases/tag/v0.1.2
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0
