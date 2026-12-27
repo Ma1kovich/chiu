@@ -48,9 +48,9 @@ jobs:
             $all = [System.Windows.Automation.Condition]::TrueCondition
             foreach ($win in $ui::RootElement.FindAll($scope::Children,$all)) {
               $proc = Get-Process -Id $win.Current.ProcessId -ErrorAction SilentlyContinue
-              if ($proc.Name -match 'winget|chiu|smartscreen|setup|consent|security|explorer') {
+              if ($proc.Name) {
                 Write-Host $proc.Name $win.Current.Name $win.Current.ClassName
-                if ($proc.Name -ne 'explorer') {
+                if ($proc.Name -match 'winget|chiu|smartscreen|setup|consent|security|applicationframehost|shellexperiencehost') {
                   $win.FindAll($scope::Descendants,$all) | ForEach-Object { $_.Current.Name } | Select-Object -First 25
                 }
               }
