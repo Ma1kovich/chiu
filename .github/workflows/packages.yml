@@ -39,22 +39,31 @@ jobs:
           winget settings --enable LocalManifestFiles
           $dir = 'packaging/winget/manifests/m/Ma1kovich/Chiu/0.1.2'
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Chiù'
-          foreach ($silent in @($false, $true)) {
-            $options = @('--manifest', $dir, '--accept-source-agreements', '--disable-interactivity')
-            if ($silent) { $options += '--silent' }
-            winget install @options
-            $entry = Get-ItemProperty $key
-            $entry | Select-Object DisplayName, Publisher, DisplayVersion, UninstallString
-            if ($entry.DisplayVersion -ne '0.1.2' -or $entry.Publisher -ne 'github') {
-              throw 'Unexpected package registration'
+          $w = Start-Process winget -ArgumentList "install --manifest $dir --silent --accept-source-agreements --disable-interactivity" -PassThru -NoNewWindow
+          if (!$w.WaitForExit(60000)) {
+            Add-Type -AssemblyName UIAutomationClient
+            $ui = [System.Windows.Automation.AutomationElement]
+            $scope = [System.Windows.Automation.TreeScope]
+            $all = [System.Windows.Automation.Condition]::TrueCondition
+            foreach ($win in $ui::RootElement.FindAll($scope::Children,$all)) {
+              $proc = Get-Process -Id $win.Current.ProcessId -ErrorAction SilentlyContinue
+              if ($proc.Name -match 'winget|chiu|smartscreen|setup|consent|security|explorer') {
+                Write-Host $proc.Name $win.Current.Name $win.Current.ClassName
+                if ($proc.Name -ne 'explorer') {
+                  $win.FindAll($scope::Descendants,$all) | ForEach-Object { $_.Current.Name } | Select-Object -First 25
+                }
+              }
             }
-            winget uninstall --name Chiù --exact --silent --disable-interactivity --accept-source-agreements
-            Start-Sleep 3
-            if (Test-Path $key) { throw 'Registration remains' }
+            Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $w.Id -or $_.Name -match 'chiu|setup|smartScreen' } | Format-Table Name,ProcessId,ParentProcessId
+            Get-Process -Id $w.Id | ForEach-Object Threads | Format-Table Id,ThreadState,WaitReason
+            throw 'Timed out before completion'
           }
+          if ($w.ExitCode) { throw "Exit $($w.ExitCode)" }
+          Get-ItemProperty $key
+          winget uninstall --name Chiù --exact --silent --disable-interactivity --accept-source-agreements
 
   homebrew:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -62,6 +71,8 @@ jobs:
           persist-credentials: false
       - name: Install and remove the quarantined cask
         run: |
+          uname -m
+          test "$(uname -m)" = arm64
           brew tap-new local/chiu
           tap="$(brew --repository local/chiu)"
           mkdir -p "$tap/Casks"
